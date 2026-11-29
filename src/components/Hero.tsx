@@ -23,14 +23,14 @@ export const Hero = () => {
         }}
       />
 
-      <div className="relative z-10 max-w-6xl mx-auto px-6 text-center">
+      {/* <div className="relative z-10 max-w-6xl mx-auto px-6 text-center">
         {/* Badge */}
         <div className="inline-flex items-center gap-2 glass-panel rounded-full px-5 py-2 mb-8 animate-fade-in-up">
           <Sparkles className="w-4 h-4 text-cyan-400" />
           <span className="text-sm text-muted-foreground">
             Innovative Digital Solutions
           </span>
-        </div>
+        </div> */}
 
         {/* Main heading */}
         <h1

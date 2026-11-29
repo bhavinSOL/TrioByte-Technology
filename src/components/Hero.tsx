@@ -4,7 +4,7 @@ export const Hero = () => {
   return (
     <section
       id="home"
-      className="relative min-h-screen flex items-center justify-center overflow-hidden"
+      className="relative min-h-screen flex items-center justify-center overflow-hidden pt-28 pb-16 md:pt-36 md:pb-24"
     >
       {/* Animated background orbs */}
       <div className="glow-orb-cyan w-[600px] h-[600px] -top-40 -left-40 animate-float" />

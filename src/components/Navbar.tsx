@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { Menu, X } from "lucide-react";
 
 const navLinks = [
-  { name: "Home", href: "#home" },
+  { name: "Home", href: "https://triobytetechnology.in/" },
   { name: "Services", href: "#services" },
   { name: "About", href: "#about" },
   { name: "Solutions", href: "#solutions" },

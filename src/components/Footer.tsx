@@ -1,30 +1,26 @@
-import { Github, Linkedin, Twitter } from "lucide-react";
+import { Linkedin } from "lucide-react";
 
 const footerLinks = {
   services: [
-    { name: "Custom Software", href: "#services" },
-    { name: "Web Development", href: "#services" },
-    { name: "Mobile Apps", href: "#services" },
-    { name: "IT Consulting", href: "#services" },
+    { name: "Web Applications", href: "/#services" },
+    { name: "IoT Solutions", href: "/#services" },
+    { name: "AI Development", href: "/#services" },
+    { name: "Machine Learning", href: "/#services" },
   ],
   company: [
-    { name: "About Us", href: "#about" },
-    { name: "Solutions", href: "#solutions" },
-    { name: "Why Choose Us", href: "#why-us" },
-    { name: "Contact", href: "#contact" },
+    { name: "About Us", href: "/#about" },
+    { name: "Solutions", href: "/#solutions" },
+    { name: "Why Choose Us", href: "/#why-us" },
+    { name: "Contact", href: "/#contact" },
     { name: "Careers", href: "/careers" },
   ],
   legal: [
     { name: "Privacy Policy", href: "/privacy-policy" },
-    // { name: "Terms of Service", href: "#" },
-    // { name: "Cookie Policy", href: "#" },
   ],
 };
 
 const socialLinks = [
-  { icon: Twitter, href: "#", label: "Twitter" },
   { icon: Linkedin, href: "https://www.linkedin.com/company/triobyte-technology/", label: "LinkedIn" },
-  // { icon: Github, href: "#", label: "GitHub" },
 ];
 
 export const Footer = () => {
@@ -38,7 +34,7 @@ export const Footer = () => {
         <div className="grid md:grid-cols-2 lg:grid-cols-5 gap-12">
           {/* Brand */}
           <div className="lg:col-span-2">
-            <a href="#home" className="flex items-center gap-2 mb-6">
+            <a href="/#home" className="flex items-center gap-2 mb-6">
               <img
                 src="/TrioBytelogo-cutout.png"
                 alt="TrioByte Logo"
@@ -99,7 +95,7 @@ export const Footer = () => {
           </div>
 
           {/* Legal links */}
-          {/* <div>
+          <div>
             <h4 className="text-foreground font-semibold mb-4">Legal</h4>
             <ul className="space-y-3">
               {footerLinks.legal.map((link, index) => (
@@ -113,7 +109,7 @@ export const Footer = () => {
                 </li>
               ))}
             </ul>
-          </div> */}
+          </div>
         </div>
 
         {/* Bottom bar */}

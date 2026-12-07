@@ -2,12 +2,12 @@ import { useState, useEffect } from "react";
 import { Menu, X } from "lucide-react";
 
 const navLinks = [
-  { name: "Home", href: "https://triobytetechnology.in/" },
-  { name: "Services", href: "#services" },
-  { name: "About", href: "#about" },
-  { name: "Solutions", href: "#solutions" },
-  { name: "Why Us", href: "#why-us" },
-  { name: "Contact", href: "#contact" },
+  { name: "Home", href: "/" },
+  { name: "Services", href: "/#services" },
+  { name: "About", href: "/#about" },
+  { name: "Solutions", href: "/#solutions" },
+  { name: "Why Us", href: "/#why-us" },
+  { name: "Contact", href: "/#contact" },
   { name: "Careers", href: "/careers" },
 ];
 
@@ -19,6 +19,7 @@ export const Navbar = () => {
     const handleScroll = () => {
       setIsScrolled(window.scrollY > 20);
     };
+    handleScroll();
     window.addEventListener("scroll", handleScroll);
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
@@ -31,7 +32,7 @@ export const Navbar = () => {
     >
       <div className="max-w-7xl mx-auto px-6 flex items-center justify-between">
         {/* Logo */}
-        <a href="https://www.triobytetechnology.in/" className="flex items-center gap-2 group">
+        <a href="/" className="flex items-center gap-2 group">
           <img
             src="/TrioBytelogo-cutout.png"
             alt="TrioByte Logo"
@@ -54,12 +55,15 @@ export const Navbar = () => {
         </div>
 
         {/* CTA Button */}
-        <a href="#contact" className="hidden md:block btn-primary text-sm">
+        <a href="/#contact" className="hidden md:block btn-primary text-sm">
           Get a Free Consultation
         </a>
 
         {/* Mobile Menu Button */}
         <button
+          aria-label={isMobileMenuOpen ? "Close navigation" : "Open navigation"}
+          aria-expanded={isMobileMenuOpen}
+          aria-controls="mobile-navigation"
           onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
           className="md:hidden text-foreground p-2"
         >
@@ -69,7 +73,7 @@ export const Navbar = () => {
 
       {/* Mobile Menu */}
       {isMobileMenuOpen && (
-        <div className="md:hidden glass-panel-strong mt-4 mx-6 rounded-2xl p-6 animate-fade-in-up">
+        <div id="mobile-navigation" className="md:hidden glass-panel-strong mt-4 mx-6 rounded-2xl p-6 animate-fade-in-up">
           <div className="flex flex-col gap-4">
             {navLinks.map((link) => (
               <a
@@ -82,7 +86,7 @@ export const Navbar = () => {
               </a>
             ))}
             <a
-              href="#contact"
+              href="/#contact"
               onClick={() => setIsMobileMenuOpen(false)}
               className="btn-primary text-center mt-4"
             >

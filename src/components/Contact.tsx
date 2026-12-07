@@ -1,11 +1,8 @@
 import { useState } from "react";
 import { Mail, Phone, MapPin, Send, Loader2 } from "lucide-react";
-import emailjs from '@emailjs/browser';
-
-// EmailJS Configuration
-const EMAILJS_SERVICE_ID = 'service_xgd40zo';
-const EMAILJS_TEMPLATE_ID = 'template_miljfbx';
-const EMAILJS_PUBLIC_KEY = 'eZp2-CoCvY6LDe4ij';
+import { Captcha } from "@/components/Captcha";
+import { submitForm } from "@/lib/submit";
+import { contactSchema } from "../../shared/forms";
 
 export const Contact = () => {
   const [formData, setFormData] = useState({
@@ -17,35 +14,29 @@ export const Contact = () => {
 
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  const [captchaToken, setCaptchaToken] = useState("");
+  const [captchaReset, setCaptchaReset] = useState(0);
+  const [feedback, setFeedback] = useState("");
+  const [website, setWebsite] = useState("");
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSubmitting) return;
+    const parsed = contactSchema.safeParse(formData);
+    if (!parsed.success) { setFeedback(parsed.error.issues[0].message); return; }
+    if (!captchaToken) { setFeedback("Complete the verification first."); return; }
     setIsSubmitting(true);
-
+    setFeedback("");
     try {
-      // Prepare template parameters
-      const templateParams = {
-        from_name: formData.name,
-        from_email: formData.email,
-        company: formData.company,
-        message: formData.message,
-        to_name: 'TrioByte Team', // You can customize this
-      };
-
-      // Send email using EmailJS
-      await emailjs.send(
-        EMAILJS_SERVICE_ID,
-        EMAILJS_TEMPLATE_ID,
-        templateParams,
-        EMAILJS_PUBLIC_KEY
-      );
-
-      alert("Thank you for your message! We'll get back to you soon.");
+      await submitForm({ kind: "contact", captchaToken, website, data: parsed.data });
+      setFeedback("Thank you for your message! We'll get back to you soon.");
       setFormData({ name: "", email: "", company: "", message: "" });
     } catch (error) {
-      console.error('EmailJS Error:', error);
-      alert("Sorry, there was an error sending your message. Please try again or contact us directly.");
+      setFeedback(error instanceof Error ? error.message : "Message could not be sent. Please try again.");
     } finally {
       setIsSubmitting(false);
+      setCaptchaToken("");
+      setCaptchaReset(v => v + 1);
     }
   };
 
@@ -164,6 +155,7 @@ export const Contact = () => {
                     type="text"
                     id="name"
                     name="name"
+                    maxLength={120}
                     value={formData.name}
                     onChange={handleChange}
                     required
@@ -182,6 +174,7 @@ export const Contact = () => {
                     type="email"
                     id="email"
                     name="email"
+                    maxLength={254}
                     value={formData.email}
                     onChange={handleChange}
                     required
@@ -201,6 +194,7 @@ export const Contact = () => {
                   type="text"
                   id="company"
                   name="company"
+                    maxLength={160}
                   value={formData.company}
                   onChange={handleChange}
                   className="w-full px-4 py-3 rounded-xl bg-white/5 border border-white/10 text-foreground placeholder-muted-foreground focus:outline-none focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400 transition-all"
@@ -217,6 +211,7 @@ export const Contact = () => {
                 <textarea
                   id="message"
                   name="message"
+                    maxLength={5000}
                   value={formData.message}
                   onChange={handleChange}
                   required
@@ -225,9 +220,13 @@ export const Contact = () => {
                   placeholder="Tell us about your project..."
                 />
               </div>
+              <div className="hidden" aria-hidden="true"><label htmlFor="contact-website">Website</label><input id="contact-website" tabIndex={-1} autoComplete="off" value={website} onChange={e => setWebsite(e.target.value)} /></div>
+              <p className="text-sm text-muted-foreground">We use your details to respond to your inquiry. <a href="/privacy-policy" className="underline">Privacy policy</a></p>
+              <Captcha action="contact" onToken={setCaptchaToken} resetKey={captchaReset} />
+              <p role="status" aria-live="polite" className="text-sm">{feedback}</p>
               <button 
                 type="submit" 
-                disabled={isSubmitting}
+                disabled={isSubmitting || !captchaToken}
                 className="btn-primary w-full flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {isSubmitting ? (

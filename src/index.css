@@ -302,3 +302,10 @@
     transform: translateY(0);
   }
 }
+
+section[id] { scroll-margin-top: 7rem; }
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+}
+.glass-card-strong { @apply glass-panel-strong rounded-2xl p-6; }

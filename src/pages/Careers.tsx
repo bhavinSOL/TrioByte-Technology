@@ -1,6 +1,5 @@
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
-import { Contact } from "@/components/Contact";
 import { Briefcase, Brain, Globe, Layers, Code2, Server, ArrowRight, MapPin, Clock } from "lucide-react";
 
 const internships = [

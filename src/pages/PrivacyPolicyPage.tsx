@@ -1,5 +1,7 @@
-import { PrivacyPolicy } from "../components/PrivacyPolicy";
+import { Navbar } from "@/components/Navbar";
+import { Footer } from "@/components/Footer";
+import { PrivacyPolicy } from "@/components/PrivacyPolicy";
 
 export default function PrivacyPolicyPage() {
-  return <PrivacyPolicy />;
+  return <><Navbar /><PrivacyPolicy /><Footer /></>;
 }

@@ -15,27 +15,14 @@ import {
   Upload,
   X,
 } from "lucide-react";
-import emailjs from "@emailjs/browser";
-
-// EmailJS Configuration (same as Contact)
-const EMAILJS_SERVICE_ID = "service_xgd40zo";
-const EMAILJS_TEMPLATE_ID = "template_miljfbx";
-const EMAILJS_PUBLIC_KEY = "eZp2-CoCvY6LDe4ij";
-
-// Google Sheets Web App URL (replace with your deployed Apps Script URL)
-const GOOGLE_SHEET_URL = "https://script.google.com/macros/s/AKfycbwJJrUK7pm3yjTrBgPBJWF8Yc1oZoNMgxJDR4MG7BEDBFzmIWWKYBgk8gjjrYDKKh0/exec";
-
-const positionOptions = [
-  "AI / ML Intern",
-  "Web Development Intern",
-  "Full Stack Development Intern",
-  "Python API Development Intern",
-  "DevOps Intern",
-];
+import { Captcha } from "@/components/Captcha";
+import { submitForm } from "@/lib/submit";
+import { applicationSchema, positionOptions, MAX_RESUME_BYTES } from "../../shared/forms";
 
 const InternApply = () => {
   const [searchParams] = useSearchParams();
-  const preselectedRole = searchParams.get("role") || "";
+  const requestedRole = searchParams.get("role");
+  const preselectedRole = positionOptions.find(role => role === requestedRole) || "";
 
   const [formData, setFormData] = useState({
     fullName: "",
@@ -52,6 +39,11 @@ const InternApply = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSubmitted, setIsSubmitted] = useState(false);
 
+  const [captchaToken, setCaptchaToken] = useState("");
+  const [captchaReset, setCaptchaReset] = useState(0);
+  const [feedback, setFeedback] = useState("");
+  const [website, setWebsite] = useState("");
+
   const fileToBase64 = (file: File): Promise<string> => {
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
@@ -67,111 +59,48 @@ const InternApply = () => {
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
-      const maxSize = 5 * 1024 * 1024; // 5MB
+      const maxSize = MAX_RESUME_BYTES;
       const allowedTypes = [
         "application/pdf",
         "application/msword",
         "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
       ];
       if (!allowedTypes.includes(file.type)) {
-        alert("Please upload a PDF or Word document.");
+        setFeedback("Please upload a PDF or Word document.");
+        e.target.value = "";
         return;
       }
       if (file.size > maxSize) {
-        alert("File size must be under 5MB.");
+        setFeedback("File size must be under 2 MB.");
+        e.target.value = "";
         return;
       }
+      setFeedback("");
       setResumeFile(file);
     }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSubmitting) return;
+    const parsed = applicationSchema.safeParse(formData);
+    if (!parsed.success) { setFeedback(parsed.error.issues[0].message); return; }
+    if (!resumeFile) { setFeedback("Please upload your resume."); return; }
+    if (!captchaToken) { setFeedback("Complete the verification first."); return; }
     setIsSubmitting(true);
-
+    setFeedback("");
     try {
-      // Convert resume to base64 if provided
-      let resumeBase64 = "";
-      let resumeName = "";
-      let resumeType = "";
-      if (resumeFile) {
-        resumeBase64 = await fileToBase64(resumeFile);
-        resumeName = resumeFile.name;
-        resumeType = resumeFile.type;
-      }
-
-      // Send data to Google Sheets
-      const sheetPayload = {
-        fullName: formData.fullName,
-        email: formData.email,
-        phone: formData.phone,
-        position: formData.position,
-        college: formData.college,
-        graduationYear: formData.graduationYear,
-        portfolio: formData.portfolio || "Not provided",
-        coverLetter: formData.coverLetter,
-        resumeBase64,
-        resumeName,
-        resumeType,
-      };
-
-      const sheetPromise = fetch(GOOGLE_SHEET_URL, {
-        method: "POST",
-        body: JSON.stringify(sheetPayload),
-      }).catch((err) => console.error("Google Sheets Error:", err));
-
-      // Send email via EmailJS
-      const templateParams = {
-        from_name: formData.fullName,
-        from_email: formData.email,
-        to_name: "TrioByte Hiring Team",
-        company: `Phone: ${formData.phone} | College: ${formData.college} | Graduation: ${formData.graduationYear}`,
-        message: `
-Internship Application
-━━━━━━━━━━━━━━━━━━━━━
-Position: ${formData.position}
-Full Name: ${formData.fullName}
-Email: ${formData.email}
-Phone: ${formData.phone}
-College / University: ${formData.college}
-Graduation Year: ${formData.graduationYear}
-Portfolio / LinkedIn: ${formData.portfolio || "Not provided"}
-Resume: ${resumeFile ? resumeFile.name : "Not uploaded"}
-
-Cover Letter:
-${formData.coverLetter}
-        `.trim(),
-      };
-
-      await Promise.all([
-        emailjs.send(
-          EMAILJS_SERVICE_ID,
-          EMAILJS_TEMPLATE_ID,
-          templateParams,
-          EMAILJS_PUBLIC_KEY
-        ),
-        sheetPromise,
-      ]);
-
+      const resume = { name: resumeFile.name, type: resumeFile.type, base64: await fileToBase64(resumeFile) };
+      await submitForm({ kind: "application", captchaToken, website, data: parsed.data, resume });
       setIsSubmitted(true);
       setResumeFile(null);
-      setFormData({
-        fullName: "",
-        email: "",
-        phone: "",
-        position: "",
-        college: "",
-        graduationYear: "",
-        portfolio: "",
-        coverLetter: "",
-      });
+      setFormData({ fullName: "", email: "", phone: "", position: "", college: "", graduationYear: "", portfolio: "", coverLetter: "" });
     } catch (error) {
-      console.error("EmailJS Error:", error);
-      alert(
-        "Sorry, there was an error submitting your application. Please try again."
-      );
+      setFeedback(error instanceof Error ? error.message : "Application could not be submitted. Please try again.");
     } finally {
       setIsSubmitting(false);
+      setCaptchaToken("");
+      setCaptchaReset(v => v + 1);
     }
   };
 
@@ -237,13 +166,15 @@ ${formData.coverLetter}
               {/* Name & Email */}
               <div className="grid sm:grid-cols-2 gap-6">
                 <div>
-                  <label className="text-sm font-medium text-foreground mb-2 flex items-center gap-2">
+                  <label htmlFor="apply-fullName" className="text-sm font-medium text-foreground mb-2 flex items-center gap-2">
                     <User className="w-4 h-4 text-cyan-400" />
                     Full Name <span className="text-red-400">*</span>
                   </label>
                   <input
                     type="text"
                     name="fullName"
+                    maxLength={120}
+                    id="apply-fullName"
                     value={formData.fullName}
                     onChange={handleChange}
                     required
@@ -252,13 +183,15 @@ ${formData.coverLetter}
                   />
                 </div>
                 <div>
-                  <label className="text-sm font-medium text-foreground mb-2 flex items-center gap-2">
+                  <label htmlFor="apply-email" className="text-sm font-medium text-foreground mb-2 flex items-center gap-2">
                     <Mail className="w-4 h-4 text-cyan-400" />
                     Email <span className="text-red-400">*</span>
                   </label>
                   <input
                     type="email"
                     name="email"
+                    maxLength={254}
+                    id="apply-email"
                     value={formData.email}
                     onChange={handleChange}
                     required
@@ -271,13 +204,15 @@ ${formData.coverLetter}
               {/* Phone & Position */}
               <div className="grid sm:grid-cols-2 gap-6">
                 <div>
-                  <label className="text-sm font-medium text-foreground mb-2 flex items-center gap-2">
+                  <label htmlFor="apply-phone" className="text-sm font-medium text-foreground mb-2 flex items-center gap-2">
                     <Phone className="w-4 h-4 text-cyan-400" />
                     Phone Number <span className="text-red-400">*</span>
                   </label>
                   <input
                     type="tel"
                     name="phone"
+                    maxLength={25}
+                    id="apply-phone"
                     value={formData.phone}
                     onChange={handleChange}
                     required
@@ -286,12 +221,13 @@ ${formData.coverLetter}
                   />
                 </div>
                 <div>
-                  <label className="text-sm font-medium text-foreground mb-2 flex items-center gap-2">
+                  <label htmlFor="apply-position" className="text-sm font-medium text-foreground mb-2 flex items-center gap-2">
                     <Briefcase className="w-4 h-4 text-cyan-400" />
                     Position <span className="text-red-400">*</span>
                   </label>
                   <select
                     name="position"
+                  id="apply-position"
                     value={formData.position}
                     onChange={handleChange}
                     required
@@ -312,13 +248,15 @@ ${formData.coverLetter}
               {/* College & Graduation */}
               <div className="grid sm:grid-cols-2 gap-6">
                 <div>
-                  <label className="text-sm font-medium text-foreground mb-2 flex items-center gap-2">
+                  <label htmlFor="apply-college" className="text-sm font-medium text-foreground mb-2 flex items-center gap-2">
                     <GraduationCap className="w-4 h-4 text-cyan-400" />
                     College / University <span className="text-red-400">*</span>
                   </label>
                   <input
                     type="text"
                     name="college"
+                    maxLength={200}
+                    id="apply-college"
                     value={formData.college}
                     onChange={handleChange}
                     required
@@ -327,13 +265,15 @@ ${formData.coverLetter}
                   />
                 </div>
                 <div>
-                  <label className="text-sm font-medium text-foreground mb-2 flex items-center gap-2">
+                  <label htmlFor="apply-graduationYear" className="text-sm font-medium text-foreground mb-2 flex items-center gap-2">
                     <FileText className="w-4 h-4 text-cyan-400" />
                     Graduation Year <span className="text-red-400">*</span>
                   </label>
                   <input
                     type="text"
                     name="graduationYear"
+                    maxLength={4}
+                    id="apply-graduationYear"
                     value={formData.graduationYear}
                     onChange={handleChange}
                     required
@@ -345,13 +285,15 @@ ${formData.coverLetter}
 
               {/* Portfolio */}
               <div>
-                <label className="text-sm font-medium text-foreground mb-2 flex items-center gap-2">
+                <label htmlFor="apply-portfolio" className="text-sm font-medium text-foreground mb-2 flex items-center gap-2">
                   <LinkIcon className="w-4 h-4 text-cyan-400" />
                   Portfolio / LinkedIn / GitHub
                 </label>
                 <input
                   type="url"
                   name="portfolio"
+                  maxLength={500}
+                  id="apply-portfolio"
                   value={formData.portfolio}
                   onChange={handleChange}
                   placeholder="https://linkedin.com/in/yourprofile"
@@ -361,7 +303,7 @@ ${formData.coverLetter}
 
               {/* Resume Upload */}
               <div>
-                <label className="text-sm font-medium text-foreground mb-2 flex items-center gap-2">
+                <label htmlFor="apply-resume" className="text-sm font-medium text-foreground mb-2 flex items-center gap-2">
                   <Upload className="w-4 h-4 text-cyan-400" />
                   Upload Resume (PDF / Word){" "}
                   <span className="text-red-400">*</span>
@@ -378,6 +320,7 @@ ${formData.coverLetter}
                       </span>
                       <button
                         type="button"
+                        aria-label="Remove resume"
                         onClick={() => setResumeFile(null)}
                         className="text-muted-foreground hover:text-red-400 transition-colors shrink-0"
                       >
@@ -388,16 +331,18 @@ ${formData.coverLetter}
                     <label className="flex flex-col items-center justify-center gap-2 px-4 py-8 rounded-xl border-2 border-dashed border-white/10 bg-white/5 cursor-pointer hover:border-cyan-400/30 hover:bg-cyan-400/5 transition-all">
                       <Upload className="w-8 h-8 text-muted-foreground" />
                       <span className="text-sm text-muted-foreground">
-                        Click to upload or drag & drop
+                        Click to upload your resume
                       </span>
                       <span className="text-xs text-muted-foreground/60">
-                        PDF, DOC, DOCX — Max 5MB
+                        PDF, DOC, DOCX — Max 2 MB
                       </span>
                       <input
                         type="file"
+                        id="apply-resume"
+                        aria-label="Upload resume"
                         accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
                         onChange={handleFileChange}
-                        className="hidden"
+                        className="sr-only"
                         required
                       />
                     </label>
@@ -407,13 +352,15 @@ ${formData.coverLetter}
 
               {/* Cover Letter */}
               <div>
-                <label className="text-sm font-medium text-foreground mb-2 flex items-center gap-2">
+                <label htmlFor="apply-coverLetter" className="text-sm font-medium text-foreground mb-2 flex items-center gap-2">
                   <FileText className="w-4 h-4 text-cyan-400" />
                   Why do you want to intern at TrioByte?{" "}
                   <span className="text-red-400">*</span>
                 </label>
                 <textarea
                   name="coverLetter"
+                  maxLength={5000}
+                  id="apply-coverLetter"
                   value={formData.coverLetter}
                   onChange={handleChange}
                   required
@@ -423,10 +370,14 @@ ${formData.coverLetter}
                 />
               </div>
 
+              <div className="hidden" aria-hidden="true"><label htmlFor="apply-website">Website</label><input id="apply-website" tabIndex={-1} autoComplete="off" value={website} onChange={e => setWebsite(e.target.value)} /></div>
+              <p className="text-sm text-muted-foreground">We use your application and resume for recruitment. <a href="/privacy-policy" className="underline">Privacy policy</a></p>
+              <Captcha action="application" onToken={setCaptchaToken} resetKey={captchaReset} />
+              <p role="status" aria-live="polite" className="text-sm">{feedback}</p>
               {/* Submit */}
               <button
                 type="submit"
-                disabled={isSubmitting}
+                disabled={isSubmitting || !captchaToken}
                 className="btn-primary w-full flex items-center justify-center gap-2 text-base py-4 disabled:opacity-60 disabled:cursor-not-allowed"
               >
                 {isSubmitting ? (
